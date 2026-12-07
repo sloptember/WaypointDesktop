@@ -1,0 +1,83 @@
+'use strict';
+/* Waypoint Desktop: opens the bundled Waypoint web app (Habits + Roadmaps) in its own window.
+
+   The web app is served from the app:// address instead of file:// so it behaves like a normal website: its two
+   sections can talk to each other and browser storage works. All saved data lives in this app's own user-data folder
+   (on Windows: %APPDATA%\Waypoint), apart from the same site opened in a browser. */
+const { app, BrowserWindow, Menu, protocol, net, shell, screen } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { resolveAppPath } = require('./paths');
+
+const ROOT = path.join(__dirname, '..', 'app');
+const ORIGIN = 'app://waypoint';
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }
+]);
+
+const stateFile = () => path.join(app.getPath('userData'), 'window.json');
+function loadBounds() {
+  try {
+    const b = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+    const ok = screen.getAllDisplays().some(d => { const a = d.workArea; return b.x >= a.x - 50 && b.y >= a.y - 50 && b.x < a.x + a.width - 100 && b.y < a.y + a.height - 100; });
+    if (ok && b.width >= 360 && b.height >= 480) return b;
+  } catch (e) { /* first run or unreadable: use defaults */ }
+  return null;
+}
+
+function createWindow() {
+  const saved = loadBounds();
+  const win = new BrowserWindow({
+    width: 1280, height: 820, minWidth: 360, minHeight: 480, ...(saved || {}),
+    backgroundColor: '#0b0c0f', show: false, autoHideMenuBar: true, title: 'Waypoint',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  if (saved && saved.maximized) win.maximize();
+  win.once('ready-to-show', () => win.show());
+
+  const save = () => {
+    try {
+      const max = win.isMaximized();
+      const b = max ? (win.__normal || win.getNormalBounds()) : win.getBounds();
+      fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized: max }));
+    } catch (e) { /* not worth interrupting the person */ }
+  };
+  win.on('close', save);
+
+  // links to other websites open in the normal browser; the app window never leaves its own address
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(ORIGIN + '/')) { e.preventDefault(); if (/^https?:\/\//i.test(url)) shell.openExternal(url); } });
+
+  win.loadURL(ORIGIN + '/index.html#habits');
+  return win;
+}
+
+function menu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
+    { label: 'View', submenu: [
+      { role: 'zoomIn', accelerator: 'CommandOrControl+=' }, { role: 'zoomOut' }, { role: 'resetZoom' },
+      { type: 'separator' }, { role: 'togglefullscreen' }
+    ] }
+  ]));
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+  app.whenReady().then(() => {
+    protocol.handle('app', (req) => {
+      const file = resolveAppPath(ROOT, new URL(req.url).pathname);
+      if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(file).toString());
+    });
+    menu();
+    createWindow();
+    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+  });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+}
