@@ -1,0 +1,39 @@
+{
+  "name": "waypoint-desktop",
+  "productName": "Waypoint",
+  "version": "1.0.0",
+  "description": "Desktop app for Waypoint: daily habits and learning roadmaps",
+  "main": "src/main.js",
+  "private": true,
+  "license": "MIT",
+  "author": "Qasim Tariq and Abdul Rauf",
+  "scripts": {
+    "prepare-app": "node scripts/prepare.js",
+    "start": "node scripts/prepare.js && electron .",
+    "test": "node tests/paths.test.js && node tests/prepare.test.js && node tests/icon.test.js",
+    "dist": "node scripts/prepare.js && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "io.github.sloptember.waypoint",
+    "productName": "Waypoint",
+    "files": ["src/**/*", "app/**/*", "build/icon.png"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Waypoint",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "Waypoint",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Waypoint-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  }
+}
