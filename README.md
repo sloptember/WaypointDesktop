@@ -1,0 +1,61 @@
+# Waypoint Desktop
+
+The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
+
+## Install (Windows)
+
+1. Open the [latest release](../../releases/latest) and download **Waypoint-Setup-x.y.z.exe**.
+2. Run it. You can choose the install folder. It adds a **Waypoint** shortcut to the Start menu and the Desktop.
+3. Open **Waypoint**.
+
+**"Windows protected your PC" (SmartScreen):** the installer is not code-signed, because a signing certificate costs money every year. Windows therefore warns about apps from a publisher it has not seen. Click **More info**, then **Run anyway**. The whole build is public in this repository (`.github/workflows/release.yml`), so you can see exactly what made the file.
+
+## Where your data lives
+
+Your habits, roadmaps and theme are saved on your PC in `%APPDATA%\Waypoint` (paste that into the File Explorer address bar). This is **separate** from the website: opening the site in a browser starts empty. To move data between them, use **Export backup** in Habits and **Backup** in Roadmaps in one place, and **Import** in the other.
+
+- Uninstalling does **not** delete this folder.
+- Back up now and then anyway. See the guide in the [web app's README](https://github.com/sloptember/WaypointWeb#6-your-data-where-it-lives-and-how-to-keep-it-safe).
+
+## Using it
+
+It is the same app as the website; the web app's README explains every screen. Desktop extras:
+
+- **Ctrl +** / **Ctrl -** / **Ctrl 0** zoom, **F11** full screen. The menu is hidden until you press **Alt**.
+- The window remembers its size and position.
+- Only one copy runs; opening it again brings the existing window forward.
+- Links to other websites open in your normal browser.
+
+## How this repo works
+
+This repository is only the wrapper. It does **not** contain a copy of the web app. `webapp.json` names the exact `WaypointWeb` commit to bundle, and the build fetches that:
+
+| File | What it does |
+|---|---|
+| `src/main.js` | The Electron window. Serves the web app from `app://waypoint` so it behaves like a website, keeps links inside the app, remembers the window. |
+| `src/paths.js` | Decides which file a request may read; anything outside the app folder is refused. |
+| `scripts/prepare.js` | Copies the web app into `app/` (leaving out tests, docs and tools). |
+| `webapp.json` | Which web app version is bundled. |
+| `build/icon.b64`, `scripts/icon.js` | The icon, kept as text so the repo has no binary files; the script turns it into the `.png` and `.ico` files at build time. |
+| `.github/workflows/release.yml` | Builds the installer on Windows and attaches it to a release. |
+| `tests/` | `paths`, `prepare` and `icon` tests (`npm test`), and `smoke.js` that opens the real app. |
+
+### Ship a newer web app
+
+1. In `WaypointWeb`, make and test the change.
+2. Put that commit's full hash in `webapp.json` (`ref`) and raise `version` in `package.json`.
+3. Publish a release with a new tag (for example `v1.1.0`). The workflow builds and attaches the installer.
+
+### Build it on your own computer
+
+```
+git clone https://github.com/sloptember/WaypointWeb ../WaypointWeb    # the web app, next to this folder
+npm install
+npm start          # copies the web app into app/ and opens it
+npm run dist       # builds dist/Waypoint-Setup-x.y.z.exe (needs Windows, or Linux with wine)
+npm test
+```
+
+## Credits and licence
+
+Waypoint combines the Habit Tracker by **Qasim Tariq** and the Roadmaps app by **Abdul Rauf**, with the help of **Claude** (Anthropic). Free to use under the MIT licence (see `LICENSE`).
