@@ -4,7 +4,7 @@
    The web app is served from the app:// address instead of file:// so it behaves like a normal website: its two
    sections can talk to each other and browser storage works. All saved data lives in this app's own user-data folder
    (on Windows: %APPDATA%\Waypoint), apart from the same site opened in a browser. */
-const { app, BrowserWindow, Menu, protocol, net, shell, screen } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, shell, screen, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -41,7 +41,7 @@ function createWindow() {
   const save = () => {
     try {
       const max = win.isMaximized();
-      const b = max ? (win.__normal || win.getNormalBounds()) : win.getBounds();
+      const b = max ? win.getNormalBounds() : win.getBounds();
       fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized: max }));
     } catch (e) { /* not worth interrupting the person */ }
   };
@@ -61,7 +61,11 @@ function menu() {
     { label: 'View', submenu: [
       { role: 'zoomIn', accelerator: 'CommandOrControl+=' }, { role: 'zoomOut' }, { role: 'resetZoom' },
       { type: 'separator' }, { role: 'togglefullscreen' }
-    ] }
+    ] },
+    { label: 'Help', submenu: [{ label: 'About Waypoint', click: () => dialog.showMessageBox({
+      type: 'info', title: 'About Waypoint', message: 'Waypoint ' + app.getVersion(),
+      detail: 'Your habits and roadmaps are saved on this computer, in ' + app.getPath('userData') + '.\nUse Export backup inside each section to keep a copy.'
+    }) }] }
   ]));
 }
 
