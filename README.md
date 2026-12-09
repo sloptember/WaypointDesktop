@@ -22,7 +22,12 @@ Your habits, roadmaps and theme are saved on your PC in `%APPDATA%\Waypoint` (pa
 
 It is the same app as the website; the web app's README explains every screen. Desktop extras:
 
-- **Reference board** (third tab): a free canvas for pictures, like PureRef. Drop pictures in, paste them (**Ctrl+V**) or use **Add images…**; scroll to zoom, drag the background to pan, drag a picture to move it, **Delete** removes the selected one, **F** fits everything.
+- **Reference boards** (third tab): free canvases for pictures, like PureRef. Make as many boards as you like (**New board**, **Rename**, **Delete board**; the list at the left switches between them).
+  - **Pictures:** drop them in, paste them (**Ctrl+V**) or use **Add images…**. Scroll to zoom, drag the background to pan, drag a picture to move it, drag the square corner handle to resize it, double-click it to add a caption. **Delete** removes the selected item, **F** fits everything.
+  - **Notes** (**+ Note**): text cards you can place anywhere, with an optional colour. Double-click to edit.
+  - **Frames** (**+ Frame**): a titled box to group pictures. Drag it by its title and everything inside moves with it; the corner handle resizes it; pick one of the eight colours.
+  - **Connections:** select any picture, note or frame and drag its round handle onto another one to draw a line with an arrowhead. Double-click the line to give it a label; click it to switch the arrowhead or delete it.
+  - **Deleting a board** (or removing a picture, or **Clear board**) also deletes the saved copy of a picture from `images` - but only when nothing else uses it: not another board and not a roadmap node. A picture that is still used elsewhere is kept.
 - **Pictures on roadmap nodes and tasks**: besides an image link, **Choose from this computer…** copies a picture in. (The website only takes links.)
 - **Ctrl +** / **Ctrl -** / **Ctrl 0** zoom, **F11** full screen. The menu is hidden until you press **Alt**.
 - The window remembers its size and position.
@@ -47,7 +52,7 @@ This repository is only the wrapper. It does **not** contain a copy of the web a
 
 1. In `WaypointWeb`, make and test the change.
 2. Put that commit's full hash in `webapp.json` (`ref`) and raise `version` in `package.json`.
-3. Publish a release with a new tag (for example `v1.1.0`). The workflow builds and attaches the installer.
+3. Publish a release with a new tag (for example `v1.2.0`). The workflow builds and attaches the installer.
 
 ### Build it on your own computer
 
