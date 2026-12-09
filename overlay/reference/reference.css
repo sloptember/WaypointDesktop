@@ -1,0 +1,27 @@
+:root { color-scheme: dark; --bg: #0b0c0f; --panel: #14161b; --line: #1b1d23; --text: #e9eaed; --mut: #6c707a; --acc: #9db7ff; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.5 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+.dim { color: var(--mut); font-size: 12px; }
+.grow { flex: 1; }
+.bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.bar button { font: inherit; font-size: 13px; color: var(--text); background: none; border: 1px solid var(--line-hi, var(--line)); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+.bar button:hover:not(:disabled) { background: var(--raise, var(--line)); }
+.bar button:disabled { opacity: .4; cursor: default; }
+.bar button.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc, #0b0c0f); }
+.bar button.primary:hover { filter: brightness(1.08); background: var(--acc); }
+button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#msg:empty { display: none; }
+#msg.err { color: var(--red, #ff8f84); }
+
+/* the board: a world that is moved and scaled inside a window onto it */
+#view { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; outline: none; touch-action: none;
+  background-image: radial-gradient(circle, var(--line-hi, var(--line)) 1px, transparent 1.5px); background-size: 24px 24px; }
+#view.panning { cursor: grabbing; }
+#view.drop::after { content: 'Drop to add'; position: absolute; inset: 10px; border: 2px dashed var(--acc); border-radius: 14px; display: grid; place-items: center; color: var(--acc); font-size: 18px; background: color-mix(in srgb, var(--bg) 70%, transparent); pointer-events: none; }
+#world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.item { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; cursor: move; border-radius: 2px; box-shadow: 0 2px 12px rgb(0 0 0 / 35%); }
+.item.sel { outline: calc(2px / var(--z, 1)) solid var(--acc); outline-offset: calc(2px / var(--z, 1)); }
+#empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; text-align: center; pointer-events: none; }
+#empty[hidden] { display: none; }
+#empty strong { font-size: 18px; font-weight: 600; }
