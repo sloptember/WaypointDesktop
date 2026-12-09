@@ -1,6 +1,6 @@
 # Waypoint Desktop
 
-The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
+The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus a desktop-only **Reference board**. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
 
 ## Install (Windows)
 
@@ -14,6 +14,7 @@ The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habit
 
 Your habits, roadmaps and theme are saved on your PC in `%APPDATA%\Waypoint` (paste that into the File Explorer address bar). This is **separate** from the website: opening the site in a browser starts empty. To move data between them, use **Export backup** in Habits and **Backup** in Roadmaps in one place, and **Import** in the other.
 
+- Pictures you add from your computer are **copied** into `%APPDATA%\Waypoint\images`, so they keep working if you move or delete the originals. A backup file holds your roadmaps' text and which picture each node uses, but **not** the picture files themselves: to move to a new PC, copy that `images` folder too.
 - Uninstalling does **not** delete this folder.
 - Back up now and then anyway. See the guide in the [web app's README](https://github.com/sloptember/WaypointWeb#6-your-data-where-it-lives-and-how-to-keep-it-safe).
 
@@ -21,6 +22,8 @@ Your habits, roadmaps and theme are saved on your PC in `%APPDATA%\Waypoint` (pa
 
 It is the same app as the website; the web app's README explains every screen. Desktop extras:
 
+- **Reference board** (third tab): a free canvas for pictures, like PureRef. Drop pictures in, paste them (**Ctrl+V**) or use **Add images…**; scroll to zoom, drag the background to pan, drag a picture to move it, **Delete** removes the selected one, **F** fits everything.
+- **Pictures on roadmap nodes and tasks**: besides an image link, **Choose from this computer…** copies a picture in. (The website only takes links.)
 - **Ctrl +** / **Ctrl -** / **Ctrl 0** zoom, **F11** full screen. The menu is hidden until you press **Alt**.
 - The window remembers its size and position.
 - Only one copy runs; opening it again brings the existing window forward.
