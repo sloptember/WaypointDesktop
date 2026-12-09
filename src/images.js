@@ -47,4 +47,16 @@ function imagePath(dir, urlPath) {
   return path.join(dir, m[1]);
 }
 
-module.exports = { detect, saveImage, importFile, imagePath, MAX_BYTES, NAME };
+/** Deletes stored pictures by name and returns how many files were removed. Only names of the stored form are touched
+    (so a path can never get out of the images folder), and a name that is not there is simply skipped. The page decides
+    WHICH pictures are no longer used by anything; this only does the deleting. */
+function removeImages(dir, names) {
+  let n = 0;
+  for (const name of Array.isArray(names) ? names.slice(0, 5000) : []) {
+    if (typeof name !== 'string' || !NAME.test(name)) continue;
+    try { fs.unlinkSync(path.join(dir, name)); n++; } catch (e) { /* already gone */ }
+  }
+  return n;
+}
+
+module.exports = { detect, saveImage, importFile, imagePath, removeImages, MAX_BYTES, NAME };

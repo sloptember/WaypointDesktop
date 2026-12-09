@@ -95,6 +95,10 @@ if (!app.requestSingleInstanceLock()) {
       if (!fromApp(e)) throw new Error('Not allowed.');
       return images.saveImage(imagesDir(), bytes);
     });
+    ipcMain.handle('images:remove', (e, names) => {
+      if (!fromApp(e)) throw new Error('Not allowed.');
+      return images.removeImages(imagesDir(), names);
+    });
     protocol.handle('app', (req) => {
       const u = new URL(req.url);
       const pic = images.imagePath(imagesDir(), u.pathname);
