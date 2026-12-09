@@ -19,7 +19,27 @@ let n = 0;
     if (e.isDirectory()) copy(a, b); else { fs.copyFileSync(a, b); n++; }
   }
 })(src, dest);
-for (const must of ['index.html', 'habits/index.html', 'roadmaps/index.html', 'shared/store.js']) {
+
+// The desktop-only section (the Reference board): its page is copied in, and its tab, frame and phone-bar button are
+// slotted into the web app's index.html at the marked places, so the website itself never has to know about it.
+const overlay = path.join(__dirname, '..', 'overlay');
+const MARKS = { 'desktop:tabs': 'tab.html', 'desktop:views': 'view.html', 'desktop:bottom': 'bottom.html' };
+let html = fs.readFileSync(path.join(dest, 'index.html'), 'utf8');
+for (const [mark, file] of Object.entries(MARKS)) {
+  const tag = '<!--' + mark + '-->';
+  if (!html.includes(tag)) { console.error('index.html has no ' + tag + ' marker: this web app is too old for this desktop app (needs the Reference-board slots).'); process.exit(1); }
+  html = html.replace(tag, fs.readFileSync(path.join(overlay, file), 'utf8').trim());
+}
+fs.writeFileSync(path.join(dest, 'index.html'), html);
+(function copy(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    if (e.isDirectory()) copy(a, b); else { fs.copyFileSync(a, b); n++; }
+  }
+})(path.join(overlay, 'reference'), path.join(dest, 'reference'));
+
+for (const must of ['index.html', 'habits/index.html', 'roadmaps/index.html', 'shared/store.js', 'reference/index.html', 'reference/reference.js']) {
   if (!fs.existsSync(path.join(dest, must))) { console.error('Missing ' + must + ' after copying: is this the Waypoint web app?'); process.exit(1); }
 }
 console.log('Copied ' + n + ' files from ' + src + ' to app/');
