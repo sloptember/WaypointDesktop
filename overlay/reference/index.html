@@ -14,23 +14,38 @@
   </head>
   <body>
     <header class="bar">
+      <select id="boards" aria-label="Board" title="Switch board"></select>
+      <button id="newBoard" type="button" title="Start another board">New board</button>
+      <button id="renameBoard" type="button" title="Rename this board">Rename</button>
+      <button id="deleteBoard" type="button" title="Delete this board and the picture copies only it uses">Delete board</button>
+      <span class="sep"></span>
       <button id="add" type="button" class="primary">Add images…</button>
-      <button id="fit" type="button" title="Zoom to show every picture (F)">Fit all</button>
+      <button id="addNote" type="button" title="A text card you can place anywhere and link to pictures">+ Note</button>
+      <button id="addFrame" type="button" title="A titled box to group pictures; moving it moves what is inside">+ Frame</button>
+      <span class="sep"></span>
+      <button id="fit" type="button" title="Zoom to show everything (F)">Fit all</button>
       <button id="reset" type="button" title="Back to 100% (0)">100%</button>
       <span id="zoom" class="dim" aria-live="off"></span>
       <span class="grow"></span>
       <span id="msg" class="dim" role="status"></span>
-      <button id="remove" type="button" disabled title="Take the selected picture off the board (Delete)">Remove selected</button>
-      <button id="clear" type="button" title="Take every picture off the board">Clear board</button>
+      <span id="sel" hidden>
+        <span id="swatches" role="group" aria-label="Colour"></span>
+        <button id="arrow" type="button" hidden title="Show or hide the arrowhead on this line">Arrow</button>
+      </span>
+      <button id="remove" type="button" disabled title="Take the selected item off the board (Delete)">Remove selected</button>
+      <button id="clear" type="button" title="Take everything off this board">Clear board</button>
     </header>
     <main id="view" tabindex="0" aria-label="Reference board: drag to pan, scroll to zoom">
-      <div id="world"></div>
+      <div id="world"><svg id="links" aria-hidden="true"></svg></div>
+      <textarea id="editor" hidden spellcheck="false"></textarea>
       <div id="empty">
         <strong>Your reference board</strong>
         <span>Drop pictures here, paste them (Ctrl+V), or use “Add images…”.</span>
         <span class="dim">Scroll to zoom · drag the background to pan · drag a picture to move it</span>
+        <span class="dim">Select something, then drag its round handle onto another item to connect them · double-click to add a caption or text</span>
       </div>
     </main>
+    <script src="board.js"></script>
     <script src="reference.js"></script>
   </body>
 </html>
