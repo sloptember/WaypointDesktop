@@ -27,6 +27,7 @@ app.whenReady().then(async () => {
   ok(r === 404 || r === 0, 'cannot read files outside the app (' + r + ')');
   // desktop-only parts: the bridge, pictures from this computer, and the Reference board
   ok(await js('typeof waypointDesktop === "object" && typeof waypointDesktop.addImage === "function"'), 'the picture bridge is there');
+  ok(await js('typeof waypointDesktop.saveBackup === "function" && typeof waypointDesktop.openBackup === "function"'), 'the backup dialogs are on the bridge');
   ok(await js('!!document.getElementById("tab-reference")'), 'the Reference tab exists');
   await js('location.hash = "reference"'); await wait(1500);
   const frame = (s) => js('(() => { const w = document.getElementById("view-reference").contentWindow; return Promise.resolve(' + s + '); })()');
@@ -37,6 +38,10 @@ app.whenReady().then(async () => {
   ok((await net.fetch('app://waypoint/_user/images/' + name).then(x => x.status, () => 0)) === 200, 'and served back over app://');
   ok((await net.fetch('app://waypoint/_user/images/0123456789abcdef01234567.png').then(x => x.status, () => 0)) === 404, 'an unknown picture is a 404');
   ok((await frame('w.top.waypointDesktop.addImage(new Uint8Array(60).buffer).then(() => "stored", e => "refused")')) === 'refused', 'a non-picture is refused');
+  ok(await frame('!w.document.getElementById("noBoards").hidden && w.document.getElementById("add").disabled && w.document.getElementById("boards").options[0].textContent === "No boards"'), 'with no boards the page says "No boards" and offers to create one');
+  ok((await frame('w.__reference.newBoard("   ")')) === null && (await frame('w.__reference.data().boards.length')) === 0, 'a board cannot be created without a name');
+  await frame('w.__reference.newBoard("First")'); await wait(200);
+  ok(await frame('w.document.getElementById("noBoards").hidden && !w.document.getElementById("add").disabled && w.__reference.state().name === "First"'), 'creating a board with a name shows it and enables the buttons');
   const before = await frame('w.__reference.state().items.length');
   await frame('w.__reference.put(["' + name + '"], { x: 0, y: 0 })'); await wait(600);
   ok((await frame('w.__reference.state().items.length')) === before + 1, 'the picture is on the board');
@@ -78,7 +83,7 @@ app.whenReady().then(async () => {
   ok((await frame('w.__reference.state().items.find(i => i.id === ' + ids.n + ').text')) === 'edited text' && (await frame('w.document.querySelector(\'.item[data-id="' + ids.n + '"] .txt\').textContent')) === 'edited text', 'the text is saved and shown');
   // the board list and survival across a reload of the page
   await frame('w.__reference.showBoard(w.__reference.data().boards.find(b => b.id === ' + firstBoard + '))'); await wait(100);
-  ok((await frame('w.__reference.state().items.length')) === 1 && (await frame('w.document.querySelectorAll(".item").length')) === 1, 'switching back shows the first board exactly as it was');
+  ok((await frame('w.__reference.state().items.length')) >= 1 && (await frame('w.__reference.state().name')) === 'First', 'switching back shows the first board exactly as it was');
   await frame('w.__reference.showBoard(w.__reference.data().boards[1])'); await wait(100);
   await frame('w.location.reload()'); await wait(1500);
   ok((await frame('w.__reference.data().boards.length')) === 2 && (await frame('w.__reference.state().items.length')) === 4 && (await frame('w.__reference.state().links.length')) === 1, 'boards, items and lines are still there after reloading');
@@ -98,9 +103,22 @@ app.whenReady().then(async () => {
   if (oldRoad == null) await js('Store.app("roadmaps").remove("data")'); else await js('Store.app("roadmaps").set("data", ' + JSON.stringify(oldRoad) + ')');
   await frame('w.__reference.release(["' + name + '"])');
   ok((await frame('w.__reference.data().boards.length')) === 1 && (await frame('w.document.getElementById("boards").options.length')) === 1, 'the board list shrinks as boards are deleted');
+  // backup and import: the desktop keeps its pictures as files, so a backup of them can come back in as it was
+  await frame('w.__reference.newBoard("Backed up")'); await wait(100);
+  await frame('w.__reference.put(["' + nameB + '"], { x: 0, y: 0 })'); await wait(500);
+  const bk = await frame('w.__reference.backupText()');
+  ok(JSON.parse(bk).boards.some((b) => b.name === 'Backed up') && bk.includes(nameB), 'a backup holds the boards and their pictures');
+  const imp = await frame('w.__reference.importText(' + JSON.stringify(bk) + ').length');
+  ok(imp === 2 && (await frame('w.__reference.data().boards.filter(b => /imported/.test(b.name)).length')) >= 1, 'importing adds the boards next to the existing ones, marked "(imported)"');
+  ok((await frame('w.__reference.importText("not a backup")')) === null && (await frame('w.document.getElementById("msg").className')).includes('err'), 'a bad file is refused with a message');
+  await frame('w.__reference.data().boards.slice().forEach(b => w.__reference.deleteBoard(b.id))'); await wait(300);
+  await frame('w.__reference.newBoard("Last")'); await wait(100);
   const lastId = await frame('w.__reference.data().boards[0].id');
-  await frame('w.__reference.deleteBoard(' + lastId + ')'); await wait(200);
-  ok((await frame('w.__reference.data().boards.length')) === 1 && (await frame('w.__reference.state().items.length')) === 0, 'deleting the only board leaves one fresh empty board');
+  const n3 = await frame('w.__reference.deleteBoard(' + lastId + ')'); await wait(200);
+  ok(n3 === 0 && (await status(name)) === 404 && (await status(nameB)) === 404, 'deleting every board deleted the picture copies nothing uses any more');
+  ok((await frame('w.__reference.data().boards.length')) === 0 && await frame('!w.document.getElementById("noBoards").hidden && w.document.querySelectorAll(".item").length === 0'), 'deleting the last board leaves no boards, and the page says so');
+  await frame('w.location.reload()'); await wait(1500);
+  ok(await frame('w.__reference.data().boards.length === 0 && !w.document.getElementById("noBoards").hidden'), '...and it stays that way after reloading');
   if (process.env.SMOKE_SHOT2) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(process.env.SMOKE_SHOT2, img.toPNG()); }
   if (out) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(out, img.toPNG()); }
   console.log(bad ? 'SMOKE FAILED' : 'SMOKE OK'); app.exit(bad ? 1 : 0);

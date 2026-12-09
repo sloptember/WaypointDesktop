@@ -19,6 +19,12 @@ const idx = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
 ok(/data-tab="reference"/.test(idx) && /id="view-reference"/.test(idx) && idx.split('data-tab="reference"').length === 3, 'the Reference tab, its frame and its phone-bar button are slotted in');
 ok(!/desktop:(tabs|views|bottom)/.test(idx), 'the slot markers are gone');
 ok(fs.existsSync(path.join(app, 'reference', 'index.html')) && fs.existsSync(path.join(app, 'reference', 'reference.js')), 'the Reference board page is copied in');
+// a newer web app that already has the Reference board: its own is used and nothing is slotted in
+w('index.html', '<nav><button data-tab="reference">Reference</button></nav><iframe id="view-reference"></iframe>');
+w('reference/index.html', '<p>web board</p>'); w('reference/reference.js', 'web');
+r = run(path.join(tmp, 'web'));
+ok(r.status === 0 && /using its own/.test(r.stdout), 'a web app that carries the Reference board is used as it is');
+ok(fs.readFileSync(path.join(app, 'reference', 'index.html'), 'utf8') === '<p>web board</p>' && !fs.existsSync(path.join(app, 'reference', 'board.js')), '...with its own board page, not the copy kept here');
 w('index.html', '<nav></nav>');
 r = run(path.join(tmp, 'web'));
 ok(r.status !== 0 && /marker/.test(r.stderr), 'a web app without the slots is refused with a reason');

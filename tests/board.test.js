@@ -8,14 +8,17 @@ const P1 = 'a'.repeat(24) + '.png', P2 = 'b'.repeat(24) + '.jpg', P3 = 'c'.repea
 
 // --- loading
 let d = B.load(null, null);
-ok(d.boards.length === 1 && d.cur === 1 && d.boards[0].name === 'Board 1' && d.nextBoard === 2, 'nothing saved: one empty "Board 1"');
+ok(d.boards.length === 0 && d.cur === null && d.nextBoard === 1, 'nothing saved: no boards (the person names the first one)');
 d = B.load('not json', 'also not json');
-ok(d.boards.length === 1 && d.boards[0].items.length === 0, 'unreadable data starts fresh instead of failing');
+ok(d.boards.length === 0, 'unreadable data starts with no boards instead of failing');
+d = B.load(JSON.stringify({ v: 2, cur: 3, boards: [] }), legacy0());
+ok(d.boards.length === 0 && d.cur === null, 'a saved "no boards" stays empty (the old single board is not brought back)');
 
+function legacy0() { return JSON.stringify({ items: [{ img: P1, x: 0, y: 0, w: 5, h: 5 }] }); }
 const legacy = JSON.stringify({ v: 1, view: { x: 10, y: 20, z: 2 }, items: [{ img: P1, x: 5, y: 6, w: 100, h: 80 }, { img: '../evil.png', x: 0, y: 0, w: 9, h: 9 }, { img: P2, x: 1, y: 2, w: 50, h: 40 }] });
 d = B.load(null, legacy);
-ok(d.boards.length === 1 && d.boards[0].items.length === 2 && d.boards[0].items.every((i) => i.k === 'img'), 'the version 1.1 board becomes Board 1 (bad picture names dropped)');
-ok(d.boards[0].view.z === 2 && d.boards[0].items[0].x === 5 && d.boards[0].items[0].w === 100, '...with its zoom and positions kept');
+ok(d.boards.length === 1 && d.boards[0].items.length === 2 && d.boards[0].items.every((i) => i.k === 'img'), 'the version 1.1 board becomes "My board" (bad picture names dropped)');
+ok(d.boards[0].name === 'My board' && d.boards[0].view.z === 2 && d.boards[0].items[0].x === 5 && d.boards[0].items[0].w === 100, '...with its zoom and positions kept');
 const both = B.load(JSON.stringify({ v: 2, cur: 7, boards: [{ id: 7, name: 'Mood', items: [] }] }), legacy);
 ok(both.boards.length === 1 && both.boards[0].name === 'Mood', 'the new format wins over the old one');
 
@@ -36,6 +39,7 @@ ok(c.links.length === 1 && c.links[0].label === 'why' && c.links[0].arrow === tr
 ok(c.nextId > Math.max(...c.items.map((i) => i.id)) && c.nextZ === c.items.length + 1, 'counters continue after the highest id');
 
 // --- save and load again
+ok(B.blank(5).name === 'Untitled', 'a board is never auto-numbered');
 const full = { cur: 2, nextBoard: 3, boards: [c, B.blank(2, 'Second')] };
 const back = B.load(B.serialize(full), null);
 ok(back.boards.length === 2 && back.cur === 2 && back.boards[1].name === 'Second', 'several boards survive a save and load');
