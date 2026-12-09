@@ -1,7 +1,7 @@
 {
   "name": "waypoint-desktop",
   "productName": "Waypoint",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Desktop app for Waypoint: daily habits and learning roadmaps",
   "main": "src/main.js",
   "private": true,
@@ -10,7 +10,7 @@
   "scripts": {
     "prepare-app": "node scripts/prepare.js",
     "start": "node scripts/prepare.js && electron .",
-    "test": "node tests/paths.test.js && node tests/prepare.test.js && node tests/icon.test.js",
+    "test": "node tests/paths.test.js && node tests/prepare.test.js && node tests/icon.test.js && node tests/images.test.js",
     "dist": "node scripts/prepare.js && electron-builder --win nsis --x64 --publish never"
   },
   "build": {
