@@ -4,14 +4,16 @@
    The web app is served from the app:// address instead of file:// so it behaves like a normal website: its two
    sections can talk to each other and browser storage works. All saved data lives in this app's own user-data folder
    (on Windows: %APPDATA%\Waypoint), apart from the same site opened in a browser. */
-const { app, BrowserWindow, Menu, protocol, net, shell, screen, dialog } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, shell, screen, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { resolveAppPath } = require('./paths');
+const images = require('./images');
 
 const ROOT = path.join(__dirname, '..', 'app');
 const ORIGIN = 'app://waypoint';
+const imagesDir = () => path.join(app.getPath('userData'), 'images');   // pictures added from this computer
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }
@@ -33,7 +35,7 @@ function createWindow() {
     width: 1280, height: 820, minWidth: 360, minHeight: 480, ...(saved || {}),
     backgroundColor: '#0b0c0f', show: false, autoHideMenuBar: true, title: 'Waypoint',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
   if (saved && saved.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
@@ -74,8 +76,30 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
   app.whenReady().then(() => {
+    // pictures from this computer: only pages of the app may ask, and only for a picture
+    const fromApp = (e) => !!(e.senderFrame && e.senderFrame.url.startsWith(ORIGIN + '/'));
+    ipcMain.handle('images:pick', async (e, max) => {
+      if (!fromApp(e)) throw new Error('Not allowed.');
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const r = await dialog.showOpenDialog(win, {
+        title: 'Choose pictures', defaultPath: app.getPath('pictures'),
+        properties: max > 1 ? ['openFile', 'multiSelections'] : ['openFile'],
+        filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }]
+      });
+      if (r.canceled) return [];
+      const names = [];
+      for (const f of r.filePaths.slice(0, Math.max(1, Math.min(max, 50)))) { try { names.push(images.importFile(imagesDir(), f)); } catch (err) { /* skip what is not a picture */ } }
+      return names;
+    });
+    ipcMain.handle('images:add', (e, bytes) => {
+      if (!fromApp(e)) throw new Error('Not allowed.');
+      return images.saveImage(imagesDir(), bytes);
+    });
     protocol.handle('app', (req) => {
-      const file = resolveAppPath(ROOT, new URL(req.url).pathname);
+      const u = new URL(req.url);
+      const pic = images.imagePath(imagesDir(), u.pathname);
+      if (pic) return fs.existsSync(pic) ? net.fetch(pathToFileURL(pic).toString()) : new Response('Not found', { status: 404 });
+      const file = resolveAppPath(ROOT, u.pathname);
       if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return new Response('Not found', { status: 404 });
       return net.fetch(pathToFileURL(file).toString());
     });
