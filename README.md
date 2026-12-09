@@ -27,6 +27,7 @@ It is the same app as the website; the web app's README explains every screen. D
   - **Notes** (**+ Note**): text cards you can place anywhere, with an optional colour. Double-click to edit.
   - **Frames** (**+ Frame**): a titled box to group pictures. Drag it by its title and everything inside moves with it; the corner handle resizes it; pick one of the eight colours.
   - **Connections:** select any picture, note or frame and drag its round handle onto another one to draw a line with an arrowhead. Double-click the line to give it a label; click it to switch the arrowhead or delete it.
+  - **Backup / Import** (right end of the toolbar): **Backup** saves every board as one `.json` file (a Save dialog that starts in *Documents\Waypoint backups*); **Import** adds the boards from such a file next to yours and replaces nothing. Like the other backups it holds the boards and which pictures they use, but not the picture files: copy the `images` folder to move those.
   - **Deleting a board** (or removing a picture, or **Clear board**) also deletes the saved copy of a picture from `images` - but only when nothing else uses it: not another board and not a roadmap node. A picture that is still used elsewhere is kept.
 - **Pictures on roadmap nodes and tasks**: besides an image link, **Choose from this computer…** copies a picture in. (The website only takes links.)
 - **Ctrl +** / **Ctrl -** / **Ctrl 0** zoom, **F11** full screen. The menu is hidden until you press **Alt**.
