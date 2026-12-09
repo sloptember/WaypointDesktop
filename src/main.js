@@ -10,6 +10,7 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { resolveAppPath } = require('./paths');
 const images = require('./images');
+const backup = require('./backup');
 
 const ROOT = path.join(__dirname, '..', 'app');
 const ORIGIN = 'app://waypoint';
@@ -98,6 +99,23 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('images:remove', (e, names) => {
       if (!fromApp(e)) throw new Error('Not allowed.');
       return images.removeImages(imagesDir(), names);
+    });
+    // board backups: the person always picks the file in a system dialog; pages only hand over text or get text back
+    ipcMain.handle('backup:save', async (e, text, name) => {
+      if (!fromApp(e)) throw new Error('Not allowed.');
+      if (typeof text !== 'string' || text.length > backup.MAX_BYTES) throw new Error('Not a backup.');
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const r = await dialog.showSaveDialog(win, { title: 'Save backup of your boards', defaultPath: path.join(backup.backupDir(app.getPath('documents')), backup.safeName(name)), filters: [{ name: 'Backup', extensions: ['json'] }] });
+      if (r.canceled || !r.filePath) return null;
+      fs.writeFileSync(r.filePath, text);
+      return r.filePath;
+    });
+    ipcMain.handle('backup:open', async (e) => {
+      if (!fromApp(e)) throw new Error('Not allowed.');
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const r = await dialog.showOpenDialog(win, { title: 'Choose a board backup', defaultPath: backup.backupDir(app.getPath('documents')), properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] });
+      if (r.canceled || !r.filePaths.length) return null;
+      return backup.readText(r.filePaths[0]);
     });
     protocol.handle('app', (req) => {
       const u = new URL(req.url);
