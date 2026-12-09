@@ -40,9 +40,67 @@ app.whenReady().then(async () => {
   const before = await frame('w.__reference.state().items.length');
   await frame('w.__reference.put(["' + name + '"], { x: 0, y: 0 })'); await wait(600);
   ok((await frame('w.__reference.state().items.length')) === before + 1, 'the picture is on the board');
-  ok(await frame('(() => { const i = w.document.querySelector(".item"); return !!i && i.naturalWidth > 0; })()'), 'and it displays');
+  ok(await frame('(() => { const i = w.document.querySelector(".item img"); return !!i && i.naturalWidth > 0; })()'), 'and it displays');
   await frame('w.document.getElementById("view").dispatchEvent(new WheelEvent("wheel", { deltaY: -300, clientX: 300, clientY: 300, cancelable: true }))');
   ok((await frame('w.__reference.state().view.z')) > 1, 'scrolling zooms');
+
+  // --- many boards, notes, frames, lines; deleting a board deletes only the picture copies nothing else uses
+  const num = (s) => frame(s);
+  const shot = async (x, y, w, h) => (await win.webContents.capturePage({ x, y, width: w, height: h })).toPNG().toString('base64');
+  const store = async (b64) => frame('(async () => { const b = Uint8Array.from(atob("' + b64 + '"), c => c.charCodeAt(0)); return w.top.waypointDesktop.addImage(b.buffer); })()');
+  const status = (n) => net.fetch('app://waypoint/_user/images/' + n).then(x => x.status, () => 0);
+  const nameB = await store(await shot(5, 5, 150, 90)), nameC = await store(await shot(8, 8, 140, 80));
+  ok(nameB !== name && nameC !== nameB, 'three different pictures are stored');
+  const firstBoard = await frame('w.__reference.state().id');
+  ok((await frame('w.document.getElementById("boards").options.length')) === 1, 'there is a board list with one board');
+  await frame('w.__reference.newBoard("Second")'); await wait(200);
+  ok((await frame('w.document.getElementById("boards").options.length')) === 2 && (await frame('w.__reference.state().name')) === 'Second' && (await frame('w.__reference.state().items.length')) === 0, 'a new board starts empty and is shown');
+  await frame('w.__reference.put(["' + nameB + '", "' + name + '"], { x: 0, y: 0 })'); await wait(600);
+  const ids = await frame('(() => { const r = w.__reference; const n = r.addNote({ x: 700, y: 0 }, "why this works"); const f = r.addFrame({ x: 0, y: 0 }, "Group A"); const imgs = r.state().items.filter(i => i.k === "img").map(i => i.id); const l = r.connect(imgs[0], n.id); r.select(n.id); return { n: n.id, f: f.id, imgs, l: l.id }; })()');
+  ok(await frame('w.document.querySelectorAll(".item").length === 4 && !!w.document.querySelector(".note") && !!w.document.querySelector(".frame")'), 'pictures, a note and a frame are on the board');
+  ok(await frame('w.document.querySelectorAll("#links .lk").length === 1 && !!w.document.querySelector("#links .ah")'), 'the line between a picture and a note is drawn with an arrow');
+  const move = async (kind, id, dx, dy) => frame('(() => { const v = w.document.getElementById("view"), el = w.document.querySelector(\'.item[data-id="' + id + '"] ' + kind + '\'), r = el.getBoundingClientRect(); const ev = (t, x, y, tg) => tg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1 })); ev("pointerdown", r.left + 20, r.top + 8, el); ev("pointermove", r.left + 20 + ' + dx + ', r.top + 8 + ' + dy + ', v); ev("pointerup", r.left + 20 + ' + dx + ', r.top + 8 + ' + dy + ', v); return true; })()');
+  const pos = (id) => frame('(() => { const i = w.__reference.state().items.find(i => i.id === ' + id + '); return [i.x, i.y]; })()');
+  const before2 = await pos(ids.imgs[0]), fb = await pos(ids.f);
+  await move('.ftitle', ids.f, 120, 60); await wait(100);
+  const after2 = await pos(ids.imgs[0]), fa = await pos(ids.f);
+  ok(fa[0] !== fb[0] && after2[0] - before2[0] === fa[0] - fb[0] && after2[1] - before2[1] === fa[1] - fb[1], 'dragging a frame moves the pictures inside it by the same amount');
+  const noteBefore = await pos(ids.n); await move('', ids.n, 30, 10); await wait(100);
+  ok((await pos(ids.n))[0] !== noteBefore[0] && (await pos(ids.f))[0] === fa[0], 'dragging a note moves only the note');
+  const w0 = await frame('w.__reference.state().items.find(i => i.id === ' + ids.imgs[0] + ').w');
+  await move('.hnd.rs', ids.imgs[0], 40, 0); await wait(100);
+  ok((await frame('w.__reference.state().items.find(i => i.id === ' + ids.imgs[0] + ').w')) > w0, 'the corner handle resizes a picture');
+  await frame('(() => { const v = w.document.getElementById("view"), el = w.document.querySelector(\'.item[data-id="' + ids.n + '"] .txt\'); })()');
+  // double click on the note opens the editor; typing and clicking away saves the text
+  await frame('(() => { const v = w.document.getElementById("view"), el = w.document.querySelector(\'.item[data-id="' + ids.n + '"]\'), r = el.getBoundingClientRect(); const ev = (t) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.top + 30, button: 0, pointerId: 1 })); ev("pointerdown"); ev("pointerup"); ev("pointerdown"); ev("pointerup"); })()');
+  ok(await frame('!w.document.getElementById("editor").hidden'), 'double-clicking a note opens the text box');
+  await frame('(() => { const e = w.document.getElementById("editor"); e.value = "edited text"; e.blur(); })()'); await wait(100);
+  ok((await frame('w.__reference.state().items.find(i => i.id === ' + ids.n + ').text')) === 'edited text' && (await frame('w.document.querySelector(\'.item[data-id="' + ids.n + '"] .txt\').textContent')) === 'edited text', 'the text is saved and shown');
+  // the board list and survival across a reload of the page
+  await frame('w.__reference.showBoard(w.__reference.data().boards.find(b => b.id === ' + firstBoard + '))'); await wait(100);
+  ok((await frame('w.__reference.state().items.length')) === 1 && (await frame('w.document.querySelectorAll(".item").length')) === 1, 'switching back shows the first board exactly as it was');
+  await frame('w.__reference.showBoard(w.__reference.data().boards[1])'); await wait(100);
+  await frame('w.location.reload()'); await wait(1500);
+  ok((await frame('w.__reference.data().boards.length')) === 2 && (await frame('w.__reference.state().items.length')) === 4 && (await frame('w.__reference.state().links.length')) === 1, 'boards, items and lines are still there after reloading');
+  // deleting: nameB is only on "Second"; name is also on the first board; nameC is on a third board and in a roadmap node
+  const third = await frame('(() => { const b = w.__reference.newBoard("Third"); return b.id; })()'); await wait(100);
+  await frame('w.__reference.put(["' + nameC + '"], { x: 0, y: 0 })'); await wait(500);
+  const oldRoad = await js('Store.app("roadmaps").get("data")');
+  await js('Store.app("roadmaps").set("data", JSON.stringify({ nodes: [{ image: "local:' + nameC + '" }] }))');
+  const secondId = await frame('w.__reference.data().boards[1].id');
+  const n1 = await frame('w.__reference.deleteBoard(' + secondId + ')');
+  ok(n1 === 1 && (await status(nameB)) === 404, 'deleting a board removes the copy of a picture only it used');
+  ok((await status(name)) === 200, '...but keeps a picture that is also on another board');
+  const n2 = await frame('w.__reference.deleteBoard(' + third + ')');
+  ok(n2 === 0 && (await status(nameC)) === 200, '...and keeps a picture a roadmap node uses');
+  await js('Store.app("roadmaps").set("data", ' + JSON.stringify('{"nodes":[]}') + ')');
+  ok((await frame('w.__reference.release(["' + nameC + '"])')) === 1 && (await status(nameC)) === 404, 'once nothing uses a picture, its copy is deleted');
+  if (oldRoad == null) await js('Store.app("roadmaps").remove("data")'); else await js('Store.app("roadmaps").set("data", ' + JSON.stringify(oldRoad) + ')');
+  await frame('w.__reference.release(["' + name + '"])');
+  ok((await frame('w.__reference.data().boards.length')) === 1 && (await frame('w.document.getElementById("boards").options.length')) === 1, 'the board list shrinks as boards are deleted');
+  const lastId = await frame('w.__reference.data().boards[0].id');
+  await frame('w.__reference.deleteBoard(' + lastId + ')'); await wait(200);
+  ok((await frame('w.__reference.data().boards.length')) === 1 && (await frame('w.__reference.state().items.length')) === 0, 'deleting the only board leaves one fresh empty board');
   if (process.env.SMOKE_SHOT2) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(process.env.SMOKE_SHOT2, img.toPNG()); }
   if (out) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(out, img.toPNG()); }
   console.log(bad ? 'SMOKE FAILED' : 'SMOKE OK'); app.exit(bad ? 1 : 0);

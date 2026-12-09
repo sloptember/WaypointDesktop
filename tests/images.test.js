@@ -1,7 +1,7 @@
 'use strict';
 /* Pictures from this computer: only real pictures are stored, under safe content-based names, and only those names are served. Run: npm test */
 const fs = require('fs'), path = require('path'), os = require('os');
-const { detect, saveImage, importFile, imagePath, NAME } = require('../src/images');
+const { detect, saveImage, importFile, imagePath, removeImages, NAME } = require('../src/images');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL:', m); } };
 const pad = (b) => Buffer.concat([b, Buffer.alloc(40)]);
@@ -28,6 +28,13 @@ ok(fs.existsSync(f), '...and the original is still there');
 ok(imagePath(dir, '/_user/images/' + n1) === path.join(dir, n1), 'a stored name is served from the images folder');
 for (const bad of ['/_user/images/../window.json', '/_user/images/..%2Fx.png', '/_user/images/' + n1.replace('.png', '.svg'), '/_user/images/ABCDEF0123456789abcdef01.png', '/_user/images/', '/habits/index.html', '/_user/images/a/b.png'])
   ok(imagePath(dir, bad) === null, 'refused: ' + bad);
+// deleting stored pictures: only stored names, only inside the images folder
+const outside = path.join(dir, '..', 'wpimg-outside.png'); fs.writeFileSync(outside, 'keep');
+const jpgName = saveImage(dir, JPG);
+ok(removeImages(dir, [n1, jpgName, n1]) === 2 && !fs.existsSync(path.join(dir, n1)) && !fs.existsSync(path.join(dir, jpgName)), 'stored pictures are deleted (a repeated name counts once)');
+ok(removeImages(dir, ['../wpimg-outside.png', '..\\x.png', 'copy-me.png', 5, null, {}]) === 0 && fs.existsSync(outside) && fs.existsSync(f), 'anything that is not a stored name is left alone, including files outside the folder');
+ok(removeImages(dir, 'nope') === 0 && removeImages(dir, undefined) === 0, 'a bad argument deletes nothing');
+fs.rmSync(outside, { force: true });
 fs.rmSync(dir, { recursive: true, force: true });
 console.log('images: ' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
