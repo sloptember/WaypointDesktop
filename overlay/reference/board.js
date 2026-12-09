@@ -13,11 +13,11 @@
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   const color = (v) => (COLORS.includes(v) ? v : '');
 
-  function blank(id, name) { return { id, name: name || 'Board ' + id, view: { x: 0, y: 0, z: 1 }, items: [], links: [], nextId: 1, nextZ: 1 }; }
+  function blank(id, name) { return { id, name: name || 'Untitled', view: { x: 0, y: 0, z: 1 }, items: [], links: [], nextId: 1, nextZ: 1 }; }
 
   /** Checks one saved board and returns a safe copy. Anything unreadable is dropped rather than trusted. */
   function cleanBoard(raw, id, fallbackName) {
-    const out = blank(id, str(raw && raw.name, 60).trim() || fallbackName || 'Board ' + id);
+    const out = blank(id, str(raw && raw.name, 60).trim() || fallbackName || 'Untitled');
     if (!raw || typeof raw !== 'object') return out;
     if (raw.view && typeof raw.view === 'object') out.view = { x: num(raw.view.x, 0), y: num(raw.view.y, 0), z: clamp(num(raw.view.z, 1), MIN_Z, MAX_Z) };
     const seen = new Set();
@@ -51,25 +51,25 @@
   }
 
   /** Reads what was saved. `raw` is the new format (many boards); `legacy` is the version 1.1 format (one board), used once
-      so nobody loses their board when updating. Always returns at least one board. */
+      so nobody loses their board when updating. Nothing saved at all means no boards: the person names the first one. */
   function load(raw, legacy) {
     let d = null;
     try { d = JSON.parse(raw); } catch (e) { /* nothing saved yet */ }
-    if (d && Array.isArray(d.boards) && d.boards.length) {
+    if (d && Array.isArray(d.boards)) {
       const boards = [], ids = new Set();
       for (const b of d.boards.slice(0, 200)) {
         let id = Number.isInteger(b && b.id) && b.id > 0 && !ids.has(b.id) ? b.id : 0;
         if (!id) { id = 1; while (ids.has(id)) id++; }
         ids.add(id);
-        boards.push(cleanBoard(b, id, 'Board ' + id));
+        boards.push(cleanBoard(b, id, 'Untitled'));
       }
-      const cur = ids.has(d.cur) ? d.cur : boards[0].id;
+      const cur = ids.has(d.cur) ? d.cur : boards.length ? boards[0].id : null;
       return { v: 2, cur, boards, nextBoard: boards.reduce((m, b) => Math.max(m, b.id), 0) + 1 };
     }
     let old = null;
     try { old = JSON.parse(legacy); } catch (e) { /* none */ }
-    const first = cleanBoard(old && typeof old === 'object' ? { ...old, name: 'Board 1' } : null, 1, 'Board 1');
-    return { v: 2, cur: 1, boards: [first], nextBoard: 2 };
+    if (!old || typeof old !== 'object') return { v: 2, cur: null, boards: [], nextBoard: 1 };
+    return { v: 2, cur: 1, boards: [cleanBoard({ ...old, name: 'My board' }, 1, 'My board')], nextBoard: 2 };
   }
 
   function serialize(data) {

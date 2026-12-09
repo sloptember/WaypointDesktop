@@ -36,6 +36,10 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--acc); outl
 #world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 #empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; text-align: center; pointer-events: none; }
 #empty[hidden] { display: none; }
+#noBoards { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; z-index: 3; }
+#noBoards[hidden] { display: none; }
+#noBoards strong { font-size: 18px; font-weight: 600; }
+#noBoards button { font: inherit; font-size: 13px; border-radius: 8px; padding: 6px 16px; cursor: pointer; background: var(--acc); border: 1px solid var(--acc); color: var(--on-acc, #0b0c0f); margin-top: 6px; }
 #empty strong { font-size: 18px; font-weight: 600; }
 
 /* things on the board. Frames sit underneath, then the lines, then pictures and notes. */
@@ -71,5 +75,5 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--acc); outl
 #links text { fill: var(--text); font-size: calc(13px / var(--z, 1)); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: calc(4px / var(--z, 1)); stroke-linejoin: round; pointer-events: none; }
 #links .tmp { fill: none; stroke: var(--acc); stroke-width: calc(2px / var(--z, 1)); stroke-dasharray: calc(6px / var(--z, 1)) calc(5px / var(--z, 1)); }
 
-#editor { position: absolute; z-index: 10; resize: none; margin: 0; padding: 4px 8px; font: inherit; color: var(--text); background: var(--panel); border: 2px solid var(--acc); border-radius: 6px; outline: none; }
+#editor { position: absolute; z-index: 10; resize: none; overflow: hidden; margin: 0; padding: 4px 8px; font: inherit; color: var(--text); background: var(--panel); border: 2px solid var(--acc); border-radius: 6px; outline: none; }
 #editor[hidden] { display: none; }

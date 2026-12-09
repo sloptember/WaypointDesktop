@@ -7,7 +7,7 @@
 (function () {
   const B = window.ReferenceBoard;
   const db = window.Store.app('reference');
-  const KEY = 'boards', LEGACY = 'data';       // 'data' is the single board of version 1.1; it is read once and moved into "Board 1"
+  const KEY = 'boards', LEGACY = 'data';       // 'data' is the single board of version 1.1; it is read once and moved into a board called "My board"
 
   const $ = (id) => document.getElementById(id);
   const view = $('view'), world = $('world'), svg = $('links'), empty = $('empty'), msgEl = $('msg'), zoomEl = $('zoom'), editor = $('editor');
@@ -19,12 +19,14 @@
 
   // ----------------------------------------------------------------- data
   let data = B.load(db.get(KEY), db.get(LEGACY));
-  let state = data.boards.find((b) => b.id === data.cur);        // the board on screen
+  const none = () => data.boards.length === 0;
+  // the board on screen; with no boards at all it is an empty stand-in that is never saved and cannot be added to
+  let state = data.boards.find((b) => b.id === data.cur) || B.blank(0, '');
   let timer = 0;
   const save = () => { clearTimeout(timer); timer = setTimeout(flush, 300); };
   function flush() {
     clearTimeout(timer);
-    try { data.cur = state.id; db.set(KEY, B.serialize(data)); }
+    try { data.cur = none() ? null : state.id; db.set(KEY, B.serialize(data)); }
     catch (e) { say("Couldn't save the boards: " + e.message, true); }
   }
   window.addEventListener('pagehide', flush);
@@ -88,8 +90,10 @@
     const alive = new Set(state.items.map((i) => i.id));
     for (const [id, e] of els) if (!alive.has(id)) { e.remove(); els.delete(id); }
     state.items.forEach(place);
-    empty.hidden = state.items.length > 0;
-    removeBtn.disabled = selected == null && selLink == null;
+    empty.hidden = none() || state.items.length > 0;
+    $('noBoards').hidden = !none();
+    for (const id of ['add', 'addNote', 'addFrame', 'fit', 'reset', 'renameBoard', 'deleteBoard', 'clear']) $(id).disabled = none();
+    removeBtn.disabled = none() || (selected == null && selLink == null);
     const it = selected != null ? byId(selected) : null, lk = selLink != null ? state.links.find((l) => l.id === selLink) : null;
     const colourable = !!it && it.k !== 'img';
     selBox.hidden = !(colourable || lk);
@@ -140,7 +144,7 @@
   function closeEditor(commit) {
     if (!editing) return;
     const e = editing; editing = null;
-    editor.hidden = true;
+    editor.hidden = true; editor.placeholder = '';
     if (commit) e.done(editor.value);
     view.focus({ preventScroll: true });
   }
@@ -177,6 +181,7 @@
   const add = (o) => { const it = { id: state.nextId++, z: state.nextZ++, ...o }; state.items.push(it); return it; };
   /** Puts stored pictures on the board, in a tidy row (several rows if there are many), centred on `at`. */
   async function put(names, at) {
+    if (none()) return say('Create a board first.', true);
     const sized = [];
     for (const n of names) { const s = await size(n); if (s) sized.push({ n, ...s }); }
     if (!sized.length) return say("Those pictures couldn't be shown.", true);
@@ -192,6 +197,7 @@
     say(sized.length === 1 ? 'Added 1 picture' : `Added ${sized.length} pictures`);
   }
   async function addFiles(files, at) {
+    if (none()) return say('Create a board first, then add pictures to it.', true);
     const d = D();
     if (!d) return say('Adding pictures only works in the Waypoint desktop app.', true);
     const names = [];
@@ -204,11 +210,13 @@
     if (bad) say(`${bad} file${bad > 1 ? 's' : ''} could not be added (pictures only: PNG, JPEG, GIF, WebP, BMP; up to 25 MB).`, true);
   }
   function addNote(at, text) {
+    if (none()) return null;
     const it = add({ k: 'note', text: text || '', c: '', x: Math.round(at.x - 110), y: Math.round(at.y - 60), w: 220, h: 120 });
     select(it.id); save();
     return it;
   }
   function addFrame(at, title) {
+    if (none()) return null;
     const it = add({ k: 'frame', title: title || '', c: '', x: Math.round(at.x - 240), y: Math.round(at.y - 160), w: 480, h: 320 });
     select(it.id); save();
     return it;
@@ -227,8 +235,8 @@
     if (!d) return say('Adding pictures only works in the Waypoint desktop app.', true);
     try { const names = await d.pickImages(50); if (names && names.length) await put(names, centre()); } catch (e) { say("Couldn't add those pictures.", true); }
   });
-  $('addNote').addEventListener('click', () => { const it = addNote(centre()); editItem(it); });
-  $('addFrame').addEventListener('click', () => { const it = addFrame(centre()); editItem(it); });
+  $('addNote').addEventListener('click', () => { const it = addNote(centre()); if (it) editItem(it); });
+  $('addFrame').addEventListener('click', () => { const it = addFrame(centre()); if (it) editItem(it); });
   arrowBtn.addEventListener('click', () => { const l = state.links.find((x) => x.id === selLink); if (l) { l.arrow = !l.arrow; drawLinks(); save(); } });
 
   view.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); view.classList.add('drop'); } });
@@ -376,8 +384,9 @@
 
   // ---------------------------------------------------------------- boards
   function renderBoards() {
-    boardSel.innerHTML = data.boards.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
-    boardSel.value = String(state.id);
+    boardSel.innerHTML = none() ? '<option value="">No boards</option>' : data.boards.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+    boardSel.disabled = none();
+    if (!none()) boardSel.value = String(state.id);
   }
   function showBoard(b) {
     closeEditor(false); flush();
@@ -387,14 +396,28 @@
     if (!b.items.length && b.view.x === 0 && b.view.y === 0) b.view = { x: view.clientWidth / 2 || 400, y: view.clientHeight / 2 || 250, z: 1 };
     renderBoards(); render(); flush();
   }
+  /** Makes a board with the given name (a board always has a name the person chose; an empty name makes nothing). */
   function newBoard(name) {
-    const b = B.blank(data.nextBoard++, (name || '').trim().slice(0, 60) || undefined);
+    name = String(name || '').trim().slice(0, 60);
+    if (!name) return null;
+    const b = B.blank(data.nextBoard++, name);
     data.boards.push(b); showBoard(b);
     return b;
   }
+  /** Asks for the name in a small box at the top of the board; Enter creates it, Esc or an empty name cancels. */
+  function askNewBoard() {
+    editor.placeholder = 'Name your board, then press Enter';
+    openEditor({ x: 14, y: 14, w: 300, h: 34, scale: 1.1 }, '', false, (v) => {
+      editor.placeholder = '';
+      const b = newBoard(v);
+      if (b) say(`Created “${b.name}”`);
+    });
+  }
   boardSel.addEventListener('change', () => { const b = data.boards.find((x) => x.id === Number(boardSel.value)); if (b && b !== state) showBoard(b); });
-  $('newBoard').addEventListener('click', () => { const b = newBoard(); say(`Started “${b.name}”. Use Rename to give it a name.`); });
+  $('newBoard').addEventListener('click', askNewBoard);
+  $('createFirst').addEventListener('click', askNewBoard);
   $('renameBoard').addEventListener('click', () => {
+    if (none()) return;
     openEditor({ x: 14, y: 14, w: 280, h: 34, scale: 1.1 }, state.name, false, (v) => { state.name = v.trim().slice(0, 60) || state.name; renderBoards(); save(); });
   });
   /** Deletes a board and, for pictures only it used, their saved copies. Returns how many files were deleted. */
@@ -403,12 +426,15 @@
     if (!b) return 0;
     const names = b.items.filter((i) => i.img).map((i) => i.img);
     data.boards = data.boards.filter((x) => x !== b);
-    if (!data.boards.length) data.boards.push(B.blank(data.nextBoard++));       // always at least one board
-    if (state === b) showBoard(data.boards[0]); else { renderBoards(); flush(); }
+    if (state === b) {
+      if (data.boards.length) showBoard(data.boards[0]);
+      else { closeEditor(false); for (const e of els.values()) e.remove(); els.clear(); selected = selLink = null; drag = null; state = B.blank(0, ''); data.cur = null; renderBoards(); render(); }
+    } else renderBoards();
     flush();
     return release(names);
   }
   delBoardBtn.addEventListener('click', () => {
+    if (none()) return;
     arm(delBoardBtn, 'Delete board', 'Click again to delete', async () => {
       const name = state.name, n = await deleteBoard(state.id);
       say(`Deleted “${name}”${files(n)}`);
@@ -427,7 +453,7 @@
   window.Theme.watch(() => window.Theme.apply({ accent: false }));
   if (!state.items.length && state.view.x === 0 && state.view.y === 0) state.view = { x: view.clientWidth / 2 || 400, y: view.clientHeight / 2 || 250, z: 1 };
   renderBoards(); render();
-  if (!db.get(KEY)) flush();       // first run after updating: write the new format right away
+  if (!db.get(KEY) && !none()) flush();       // first run after updating from 1.1: write the new format right away
   // handles for the automatic checks (tests/smoke.js)
   window.__reference = { state: () => state, data: () => data, put, fit, addNote, addFrame, connect, newBoard, deleteBoard, showBoard, release, select };
 })();
