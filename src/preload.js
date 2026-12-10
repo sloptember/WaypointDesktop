@@ -12,4 +12,6 @@ contextBridge.exposeInMainWorld('waypointDesktop', {
   saveBackup: (text, name) => ipcRenderer.invoke('backup:save', String(text), String(name || '')),
   /** Opens a file chooser for a backup and resolves to its text, or null if cancelled. */
   openBackup: () => ipcRenderer.invoke('backup:open'),
+  /** Saves a file a page made (Folio's PDF or script): opens a Save dialog starting in Documents. `base64` is the file's bytes. Resolves to the saved path, or null if cancelled. */
+  saveFile: (base64, name) => ipcRenderer.invoke('file:save', String(base64), String(name || '')),
 });

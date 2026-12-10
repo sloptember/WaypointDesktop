@@ -110,6 +110,16 @@ if (!app.requestSingleInstanceLock()) {
       fs.writeFileSync(r.filePath, text);
       return r.filePath;
     });
+    // files made by a page (Folio's PDF and script): bytes in, a system Save dialog decides where they go
+    ipcMain.handle('file:save', async (e, b64, name) => {
+      if (!fromApp(e)) throw new Error('Not allowed.');
+      const bytes = backup.decodeBase64(b64), f = backup.safeFile(name);
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const r = await dialog.showSaveDialog(win, { title: 'Save', defaultPath: path.join(backup.exportDir(app.getPath('documents')), f.name), filters: [{ name: backup.FILE_TYPES[f.ext], extensions: [f.ext] }] });
+      if (r.canceled || !r.filePath) return null;
+      fs.writeFileSync(r.filePath, bytes);
+      return r.filePath;
+    });
     ipcMain.handle('backup:open', async (e) => {
       if (!fromApp(e)) throw new Error('Not allowed.');
       const win = BrowserWindow.fromWebContents(e.sender);
