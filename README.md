@@ -1,6 +1,6 @@
 # Waypoint Desktop
 
-The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus a desktop-only **Reference board**. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
+The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus **Atlas**, a board for pictures (on this PC it can add pictures straight from your computer). It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
 
 ## Install (Windows)
 
@@ -22,7 +22,7 @@ Your habits, roadmaps and theme are saved on your PC in `%APPDATA%\Waypoint` (pa
 
 It is the same app as the website; the web app's README explains every screen. Desktop extras:
 
-- **Reference boards** (third tab): free canvases for pictures, like PureRef. Make as many boards as you like (**New board**, **Rename**, **Delete board**; the list at the left switches between them).
+- **Atlas** (third tab): free canvases for pictures, like PureRef. Make as many boards as you like (**New board**, **Rename**, **Delete board**; the list at the left switches between them).
   - **Pictures:** drop them in, paste them (**Ctrl+V**) or use **Add images…**. Scroll to zoom, drag the background to pan, drag a picture to move it, drag the square corner handle to resize it, double-click it to add a caption. **Delete** removes the selected item, **F** fits everything.
   - **Notes** (**+ Note**): text cards you can place anywhere, with an optional colour. Double-click to edit.
   - **Frames** (**+ Frame**): a titled box to group pictures. Drag it by its title and everything inside moves with it; the corner handle resizes it; pick one of the eight colours.
