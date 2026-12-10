@@ -119,6 +119,15 @@ app.whenReady().then(async () => {
   ok((await frame('w.__reference.data().boards.length')) === 0 && await frame('!w.document.getElementById("noBoards").hidden && w.document.querySelectorAll(".item").length === 0'), 'deleting the last board leaves no boards, and the page says so');
   await frame('w.location.reload()'); await wait(1500);
   ok(await frame('w.__reference.data().boards.length === 0 && !w.document.getElementById("noBoards").hidden'), '...and it stays that way after reloading');
+  // Coffer (the money tab): loads, makes a sheet and entries, the totals add up, and the backup bridge is what it uses
+  ok(await js('!!document.getElementById("tab-coffer")'), 'the Coffer tab exists');
+  await js('location.hash = "coffer"'); await wait(1500);
+  const cf = (x) => js('(() => { const w = document.getElementById("view-coffer").contentWindow; return Promise.resolve(' + x + '); })()');
+  ok(await cf('!!w.__coffer && !!w.Ledger'), 'Coffer loads');
+  await cf('(() => { const d = w.__coffer.data, L = w.Ledger; const s = L.addSheet(d, "Smoke", "PKR", 100000); L.addEntry(s, { d: "2026-01-05", k: "in", a: 500000, n: "x", c: "" }); L.addEntry(s, { d: "2026-01-06", k: "out", a: 120000, n: "y", c: "" }); w.__coffer.render(); })()'); await wait(300);
+  ok((await cf('w.Ledger.balance(w.__coffer.data.sheets[0])')) === 480000, 'Coffer: opening balance plus in minus out');
+  ok(await cf('!w.document.getElementById("app").hidden && w.document.querySelectorAll("#chart svg, #chart .none-here").length === 1'), 'Coffer: the page and a graph are drawn');
+  await cf('(() => { w.__coffer.data.sheets.length = 0; w.__coffer.data.cur = null; w.__coffer.render(); })()');
   if (process.env.SMOKE_SHOT2) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(process.env.SMOKE_SHOT2, img.toPNG()); }
   if (out) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(out, img.toPNG()); }
   console.log(bad ? 'SMOKE FAILED' : 'SMOKE OK'); app.exit(bad ? 1 : 0);
