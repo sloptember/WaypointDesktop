@@ -1,6 +1,6 @@
 # Waypoint Desktop
 
-The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus **Atlas**, a board for pictures (on this PC it can add pictures straight from your computer), and **Coffer**, for money in, money out and monthly recurring items. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
+The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus **Atlas**, a board for pictures (on this PC it can add pictures straight from your computer), **Coffer**, for money in, money out and recurring items, and **Folio**, for writing scripts and storyboards. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
 
 ## Install (Windows)
 
@@ -29,7 +29,8 @@ It is the same app as the website; the web app's README explains every screen. D
   - **Connections:** select any picture, note or frame and drag its round handle onto another one to draw a line with an arrowhead. Double-click the line to give it a label; click it to switch the arrowhead or delete it.
   - **Backup / Import** (right end of the toolbar): **Backup** saves every board as one `.json` file (a Save dialog that starts in *Documents\Waypoint backups*); **Import** adds the boards from such a file next to yours and replaces nothing. Like the other backups it holds the boards and which pictures they use, but not the picture files: copy the `images` folder to move those.
   - **Deleting a board** (or removing a picture, or **Clear board**) also deletes the saved copy of a picture from `images` - but only when nothing else uses it: not another board and not a roadmap node. A picture that is still used elsewhere is kept.
-- **Coffer** (fourth tab): sheets of money in and money out, with recurring monthly items, totals and graphs. On this PC **Backup** and **Import** use the Save and Open windows (starting in Documents\Waypoint backups), like Atlas.
+- **Coffer** (fourth tab): sheets of money in and money out, with recurring items that repeat every N weeks, months or years, totals and graphs. On this PC **Backup** and **Import** use the Save and Open windows (starting in Documents\Waypoint backups), like Atlas.
+- **Folio** (fifth tab): script writing (screenplay, audio drama, two-column A/V), beat board, storyboard panels with a sketch pad, characters and locations, script stats, saved versions and guided starters. **Export PDF** (script, storyboard, beat board and outline, or the full package) opens a Save window that starts in *Documents\Waypoint exports*; Fountain and text exports use the same window. Backups go to *Documents\Waypoint backups* like the other apps.
 - **Pictures on roadmap nodes and tasks**: besides an image link, **Choose from this computer…** copies a picture in. (The website only takes links.)
 - **Ctrl +** / **Ctrl -** / **Ctrl 0** zoom, **F11** full screen. The menu is hidden until you press **Alt**.
 - The window remembers its size and position.
@@ -43,12 +44,13 @@ This repository is only the wrapper. It does **not** contain a copy of the web a
 | File | What it does |
 |---|---|
 | `src/main.js` | The Electron window. Serves the web app from `app://waypoint` so it behaves like a website, keeps links inside the app, remembers the window. |
+| `src/backup.js` | Safe names and folders for the Save windows (backups and Folio exports). |
 | `src/paths.js` | Decides which file a request may read; anything outside the app folder is refused. |
 | `scripts/prepare.js` | Copies the web app into `app/` (leaving out tests, docs and tools). |
 | `webapp.json` | Which web app version is bundled. |
 | `build/icon.b64`, `scripts/icon.js` | The icon, kept as text so the repo has no binary files; the script turns it into the `.png` and `.ico` files at build time. |
 | `.github/workflows/release.yml` | Builds the installer on Windows and attaches it to a release. |
-| `tests/` | `paths`, `prepare` and `icon` tests (`npm test`), and `smoke.js` that opens the real app. |
+| `tests/` | `paths`, `prepare`, `icon`, `images`, `board` and `backup` tests (`npm test`), and `smoke.js` that opens the real app. |
 
 ### Ship a newer web app
 

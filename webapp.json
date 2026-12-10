@@ -1,5 +1,5 @@
 {
   "repo": "sloptember/WaypointWeb",
-  "ref": "fecd9197dae9a96138737efd5e7a020b5431b04a",
+  "ref": "2cfa5a59f058d44c4fb5861340b0f5bd81d93e23",
   "note": "The web app this desktop app wraps. `ref` is the exact commit that gets bundled; change it to ship a newer web version."
 }
