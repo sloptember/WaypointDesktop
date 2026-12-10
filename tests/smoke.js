@@ -128,6 +128,16 @@ app.whenReady().then(async () => {
   ok((await cf('w.Ledger.balance(w.__coffer.data.sheets[0])')) === 480000, 'Coffer: opening balance plus in minus out');
   ok(await cf('!w.document.getElementById("app").hidden && w.document.querySelectorAll("#chart svg, #chart .none-here").length === 1'), 'Coffer: the page and a graph are drawn');
   await cf('(() => { w.__coffer.data.sheets.length = 0; w.__coffer.data.cur = null; w.__coffer.render(); })()');
+  // Folio (the script tab): loads, starts a project from a starter, makes a PDF in the page, and the Save-file bridge is there
+  ok(await js('!!document.getElementById("tab-folio")'), 'the Folio tab exists');
+  await js('location.hash = "folio"'); await wait(1500);
+  const fo = (x) => js('(() => { const w = document.getElementById("view-folio").contentWindow; return Promise.resolve(' + x + '); })()');
+  ok(await fo('!!w.Folio && !!w.Script && !!w.Model && !!w.ExportPDF'), 'Folio loads');
+  ok(await fo('typeof w.top.waypointDesktop.saveFile === "function"'), 'Folio can reach the Save-file bridge');
+  await fo('(() => { const F = w.Folio; w.Model.create(F.data, "short", { name: "Smoke film" }); F.save(true); F.render(); })()'); await wait(400);
+  ok(await fo('w.document.querySelectorAll("#page .blk").length > 5 && !w.document.getElementById("app").hidden'), 'Folio: a starter project fills the script page');
+  ok(await fo('w.Folio.makePdf("full", { paper: "a4", titlePage: true }).then((r) => r.bytes.length > 1500 && String.fromCharCode.apply(null, r.bytes.subarray(0, 5)) === "%PDF-" && /full package\\.pdf$/.test(r.name))'), 'Folio: the full package PDF is made');
+  await fo('(() => { const F = w.Folio; F.data.projects.length = 0; F.data.cur = 0; F.save(true); F.render(); })()');
   if (process.env.SMOKE_SHOT2) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(process.env.SMOKE_SHOT2, img.toPNG()); }
   if (out) { const img = await win.webContents.capturePage(); require('fs').writeFileSync(out, img.toPNG()); }
   console.log(bad ? 'SMOKE FAILED' : 'SMOKE OK'); app.exit(bad ? 1 : 0);
