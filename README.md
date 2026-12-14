@@ -1,6 +1,6 @@
 # Waypoint Desktop
 
-The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus **Atlas**, a board for pictures (on this PC it can add pictures straight from your computer), **Coffer**, for money in, money out and recurring items, and **Folio**, for writing scripts and storyboards. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
+The [Waypoint](https://github.com/sloptember/WaypointWeb) web app (daily **Habits** and learning **Roadmaps**) as a Windows desktop app, plus **Atlas**, a board for pictures (on this PC it can add pictures straight from your computer), **Coffer**, for money in, money out and recurring items, and **Folio**, for writing scripts and storyboards, and **Fuel**, for planning a day of eating on a timeline. It opens in its own window, with no browser bar, and gets a Start menu and Desktop shortcut.
 
 ## Install (Windows)
 
@@ -33,6 +33,7 @@ It is the same app as the website; the web app's README explains every screen. D
   - **Deleting a board** (or removing a picture, or **Clear board**) also deletes the saved copy of a picture from `images` - but only when nothing else uses it: not another board and not a roadmap node. A picture that is still used elsewhere is kept.
 - **Coffer** (fourth tab): sheets of money in and money out, with recurring items that repeat every N weeks, months or years, totals and graphs. On this PC **Backup** and **Import** use the Save and Open windows (starting in Documents\Waypoint backups), like Atlas.
 - **Folio** (fifth tab): script writing (screenplay, audio drama, two-column A/V), beat board, storyboard panels with a sketch pad, characters and locations, script stats, saved versions and guided starters. **Export PDF** (script, storyboard, beat board and outline, or the full package) opens a Save window that starts in *Documents\Waypoint exports*; Fountain and text exports use the same window. Backups go to *Documents\Waypoint backups* like the other apps.
+- **Fuel** (sixth tab): put meals on a timeline and see energy, carbs, protein and micros for each and for the whole day. On this PC **Export** and **Import** use the Save and Open windows, like the other apps.
 - **Pictures on roadmap nodes and tasks**: besides an image link, **Choose from this computer…** copies a picture in. (The website only takes links.)
 - **Ctrl +** / **Ctrl -** / **Ctrl 0** zoom, **F11** full screen. The menu is hidden until you press **Alt**.
 - The window remembers its size and position.
