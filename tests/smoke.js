@@ -128,6 +128,11 @@ app.whenReady().then(async () => {
   ok((await cf('w.Ledger.balance(w.__coffer.data.sheets[0])')) === 480000, 'Coffer: opening balance plus in minus out');
   ok(await cf('!w.document.getElementById("app").hidden && w.document.querySelectorAll("#chart svg, #chart .none-here").length === 1'), 'Coffer: the page and a graph are drawn');
   await cf('(() => { w.__coffer.data.sheets.length = 0; w.__coffer.data.cur = null; w.__coffer.render(); })()');
+  // Fuel (the meal planner tab): loads, and its Export/Import use the same backup bridge as the other apps
+  ok(await js('!!document.getElementById("tab-fuel")'), 'the Fuel tab exists');
+  await js('location.hash = "fuel"'); await wait(1500);
+  const fu = (x) => js('(() => { const w = document.getElementById("view-fuel").contentWindow; return Promise.resolve(' + x + '); })()');
+  ok(await fu('!!w.Nutrition && !!w.document.querySelector("header.bar") && typeof w.top.waypointDesktop.saveBackup === "function"'), 'Fuel loads and can reach the backup bridge');
   // Folio (the script tab): loads, starts a project from a starter, makes a PDF in the page, and the Save-file bridge is there
   ok(await js('!!document.getElementById("tab-folio")'), 'the Folio tab exists');
   await js('location.hash = "folio"'); await wait(1500);
