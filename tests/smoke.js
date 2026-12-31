@@ -133,6 +133,12 @@ app.whenReady().then(async () => {
   await js('location.hash = "fuel"'); await wait(1500);
   const fu = (x) => js('(() => { const w = document.getElementById("view-fuel").contentWindow; return Promise.resolve(' + x + '); })()');
   ok(await fu('!!w.Nutrition && !!w.document.querySelector("header.bar") && typeof w.top.waypointDesktop.saveBackup === "function"'), 'Fuel loads and can reach the backup bridge');
+  // Hunt (job applications) and Plans (year planner): both load and reach the backup bridge
+  for (const [tab, pro] of [['hunt', 'Hunt'], ['plans', 'Plans']]) {
+    ok(await js('!!document.getElementById("tab-' + tab + '")'), 'the ' + pro + ' tab exists');
+    await js('location.hash = "' + tab + '"'); await wait(1500);
+    ok(await js('(() => { const w = document.getElementById("view-' + tab + '").contentWindow; return !!w.document.querySelector("header.bar") && typeof w.top.waypointDesktop.saveBackup === "function"; })()'), pro + ' loads and can reach the backup bridge');
+  }
   // Folio (the script tab): loads, starts a project from a starter, makes a PDF in the page, and the Save-file bridge is there
   ok(await js('!!document.getElementById("tab-folio")'), 'the Folio tab exists');
   await js('location.hash = "folio"'); await wait(1500);
